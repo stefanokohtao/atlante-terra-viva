@@ -1,0 +1,42 @@
+{
+  "name": "Atlante della Terra Viva",
+  "short_name": "Terra Viva",
+  "id": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1d1a14",
+  "theme_color": "#1d1a14",
+  "icons": [
+    {
+      "src": "icone/icona.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/icona-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/icona-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/icona-piena-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "Dov'era il tuo paese milioni di anni fa: continenti che si muovono, vulcani e terremoti",
+  "lang": "it",
+  "dir": "ltr",
+  "scope": "./",
+  "categories": [
+    "education"
+  ]
+}

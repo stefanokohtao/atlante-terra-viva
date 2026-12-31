@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlante della Terra Viva</title>
+<meta name="description" content="Dov'era il tuo paese milioni di anni fa: continenti che si muovono, vulcani e terremoti">
+<meta name="theme-color" content="#1d1a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atlante della Terra Viva">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icone/icona.svg">
+<link rel="apple-touch-icon" href="icone/icona-180.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="stile.css?v=37">
+<!-- anteprima del link: la scrive strumenti/anteprima_link.py, non a mano -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Atlante della Terra Viva">
+<meta property="og:title" content="Atlante della Terra Viva">
+<meta property="og:description" content="Dov&#x27;era il tuo paese milioni di anni fa: continenti che si muovono, vulcani e terremoti">
+<meta property="og:url" content="https://stefanokohtao.github.io/atlante-terra-viva/">
+<meta property="og:image" content="https://stefanokohtao.github.io/atlante-terra-viva/anteprima.jpg?i=b8cb719b">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La scritta Atlante della Terra Viva accanto a un globo su cui i punti dell&#x27;atlante brillano come luci">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="ca_ES">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /anteprima del link -->
+</head>
+<body>
+<div id="app">
+  <aside id="pannello">
+    <header>
+      <h1 data-tr="Atlante della Terra Viva">Atlante della Terra Viva</h1>
+      <p class="sotto" data-tr="Dov'era il tuo paese milioni di anni fa: continenti che si muovono, vulcani e terremoti">Dov'era il tuo paese milioni di anni fa: continenti che si muovono, vulcani e terremoti</p>
+      <label class="lingua"><span class="nascosto" data-tr="Lingua">Lingua</span> <select id="lingua"></select></label>
+      <button id="aa" type="button">Aa</button>
+    </header>
+    <h2 id="antica-domanda" class="solo-antica" data-tr="Dov'era il tuo paese?">Dov'era il tuo paese?</h2>
+    <label class="cerca"><span class="nascosto" data-tr="Cerca">Cerca</span>
+      <input id="cerca" type="search" autocomplete="off" placeholder="Cerca un luogo o una città…" data-tr-ph="Cerca un luogo o una città…"></label>
+    <div class="tipi solo-oggi" role="group" aria-label="Che cosa mostrare" data-tr-aria="Che cosa mostrare">
+      <button type="button" data-tipo="t" class="attivo" aria-pressed="true"><i class="segno segno-t" aria-hidden="true"></i><span data-tr="Terremoti">Terremoti</span></button>
+      <button type="button" data-tipo="v" class="attivo" aria-pressed="true"><i class="segno segno-v" aria-hidden="true"></i><span data-tr="Vulcani">Vulcani</span></button>
+      <button type="button" data-tipo="p" class="attivo" aria-pressed="true"><i class="segno segno-p" aria-hidden="true"></i><span data-tr="Confini delle placche">Confini delle placche</span></button>
+    </div>
+    <p class="leg-placche solo-oggi">
+      <span><i class="lp lp-a" aria-hidden="true"></i><span data-tr="Si allontanano">Si allontanano</span></span>
+      <span><i class="lp lp-s" aria-hidden="true"></i><span data-tr="Si scontrano">Si scontrano</span></span>
+      <span><i class="lp lp-f" aria-hidden="true"></i><span data-tr="Scorrono di fianco">Scorrono di fianco</span></span>
+    </p>
+    <p class="anni-apri solo-oggi"><button id="apri-anni" type="button" aria-expanded="false" data-tr="Guarda gli anni scorrere">Guarda gli anni scorrere</button></p>
+    <p class="nota solo-oggi non-allarme" data-tr="Questo atlante non è un servizio di allarme e non dice quanto è pericoloso un posto.">Questo atlante non è un servizio di allarme e non dice quanto è pericoloso un posto.</p>
+    <section id="antica" class="solo-antica" aria-labelledby="antica-domanda">
+      <p class="antica-qui"><button id="antica-qui" type="button" data-tr="Usa il punto dove sono">Usa il punto dove sono</button> <span id="antica-stato" class="nota" role="status"></span></p>
+      <div id="antica-risposta" class="antica-risposta" aria-live="polite"></div>
+      <div id="antica-epoca" class="antica-epoca"></div>
+      <p id="antica-legenda" class="antica-legenda"></p>
+      <p class="antica-come"><a href="#" id="antica-come" data-tr="Come si calcola, e quanto è sicuro">Come si calcola, e quanto è sicuro</a></p>
+    </section>
+    <div class="bottoni">
+      <button id="vicino-a-me" type="button" class="vicino-a-me" data-tr="Vicino a me">Vicino a me</button>
+      <button id="apri-giochi" type="button" class="apri-giochi" data-tr="Giochi">Giochi</button>
+      <button id="apri-viaggio" type="button" class="apri-viaggio" data-tr="Il mio viaggio">Il mio viaggio</button>
+      <button id="apri-adesso" type="button" data-tr="Qui e adesso" hidden>Qui e adesso</button>
+      <button id="apri-percorsi" type="button" data-tr="Percorsi guidati" hidden>Percorsi guidati</button>
+      <button id="apri-novita" type="button" class="apri-novita" data-tr="Novità" hidden>Novità</button>
+    </div>
+    <p class="filtri solo-oggi"><label><span class="nascosto" data-tr="Tipo">Tipo</span><select id="filtro-tipo" hidden></select></label> <label><span class="nascosto" data-tr="Paese">Paese</span><select id="filtro-paese" hidden></select></label></p>
+    <section id="miei" class="miei solo-oggi" hidden></section>
+    <details class="altro"><summary data-tr="Altro">Altro</summary>
+      <p><button id="spazi" type="button" aria-pressed="false" data-tr="Spaziatura ampia">Spaziatura ampia</button></p>
+      <p class="senza-rete"><button id="salva-rete" type="button" data-tr="Salva per l'uso senza rete">Salva per l'uso senza rete</button> <button id="salva-zona" type="button" data-tr="Salva solo questa zona" hidden>Salva solo questa zona</button> <span id="salva-stato" class="nota" role="status"></span></p>
+      <section id="ricordi" class="ricordi"></section>
+    </details>
+    <p id="luogo-stato" class="nota" role="status"></p>
+    <p id="conto" class="conto solo-oggi" aria-live="polite"></p>
+    <ul id="elenco" class="elenco solo-oggi"></ul>
+    <p class="fonti"><a href="#" id="apri-fonti" data-tr="Fonti e licenze">Fonti e licenze</a> · <a href="#famiglie" id="apri-foglio" data-tr="Foglio per la scuola e le famiglie">Foglio per la scuola e le famiglie</a></p>
+  </aside>
+  <main id="mappa" aria-label="Mappa del mondo" data-tr-aria="Mappa del mondo"></main>
+  <div class="stanze" role="group" aria-label="Che cosa vuoi vedere" data-tr-aria="Che cosa vuoi vedere">
+    <button type="button" data-stanza="antica" data-tr="Terra antica">Terra antica</button>
+    <button type="button" data-stanza="oggi" data-tr="Terra di oggi">Terra di oggi</button>
+  </div>
+  <section id="tempo" aria-label="Il tempo" data-tr-aria="Il tempo" hidden>
+    <p class="tempo-titolo"><strong id="tempo-eta"></strong> <span id="tempo-periodo"></span></p>
+    <div class="tempo-riga"><button id="tempo-gioca" type="button" aria-label="Viaggia nel tempo" data-tr-aria="Viaggia nel tempo">▶</button><input id="tempo-cursore" type="range" min="0" max="10" step="1" value="10" aria-label="Il tempo: da oggi a 500 milioni di anni fa" data-tr-aria="Il tempo: da oggi a 500 milioni di anni fa"></div>
+    <div id="tempo-tacche" class="tempo-tacche"></div>
+  </section>
+  <section id="anni" aria-label="Gli anni" data-tr-aria="Gli anni" hidden>
+    <button id="anni-chiudi" type="button" aria-label="Chiudi la barra degli anni" data-tr-aria="Chiudi la barra degli anni">×</button>
+    <p class="tempo-titolo"><strong id="anni-anno"></strong> <span id="anni-conto"></span></p>
+    <div class="tempo-riga"><button id="anni-gioca" type="button" aria-label="Fai scorrere gli anni" data-tr-aria="Fai scorrere gli anni">▶</button><input id="anni-cursore" type="range" min="1900" max="2026" step="1" value="2026" aria-label="Gli anni: dal 1900 a oggi" data-tr-aria="Gli anni: dal 1900 a oggi"></div>
+    <p id="anni-nota" class="nota"></p>
+  </section>
+  <div class="sfondi solo-oggi" role="group" aria-label="Sfondo della mappa" data-tr-aria="Sfondo della mappa">
+    <button type="button" data-sfondo="sat" class="attivo" data-tr="Satellite">Satellite</button>
+    <button type="button" data-sfondo="carta" data-tr="Carta">Carta</button>
+  </div>
+  <p id="mappa-errore" class="errore" hidden></p>
+  <section id="scheda" tabindex="-1" hidden>
+    <button id="chiudi-scheda" type="button" aria-label="Chiudi" data-tr-aria="Chiudi">×</button>
+    <div id="scheda-corpo"></div>
+  </section>
+</div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="elisione.js?v=37"></script>
+<script src="nomi_mappa.js?v=37"></script>
+<script src="lingue.js?v=37"></script>
+<script src="logica.js?v=37"></script>
+<script src="placche.js?v=37"></script>
+<script src="continenti.js?v=37"></script>
+<script src="antica.js?v=37"></script>
+<script src="ricerca.js?v=37"></script>
+<script src="portami.js?v=37"></script>
+<script src="collegamenti.js?v=37"></script>
+<script src="affidabilita.js?v=37"></script>
+<script src="omonimi.js?v=37"></script>
+<script src="viaggio.js?v=37"></script>
+<script src="ponte.js?v=37"></script>
+<script src="voce.js?v=37"></script>
+<script src="posto.js?v=37"></script>
+<script src="vicino.js?v=37"></script>
+<script src="suoni.js?v=37"></script>
+<script src="giochi.js?v=37"></script>
+<script src="giochi_terra.js?v=37"></script>
+<script src="disegni_terra.js?v=37"></script>
+<script src="scheda_terra.js?v=37"></script>
+<script src="anni.js?v=37"></script>
+<script src="dal_vivo.js?v=37"></script>
+<script src="novita.js?v=37"></script>
+<script src="salva.js?v=37"></script>
+<script src="ricordi.js?v=37"></script>
+<script src="miei.js?v=37"></script>
+<script src="segnala.js?v=37"></script>
+<script src="avvertenze.js?v=37"></script>
+<script src="testo.js?v=37"></script>
+<script src="per_scuola.js?v=37"></script>
+<script src="globo.js?v=37"></script>
+<script src="versione.js?v=37"></script>
+<script src="adesso.js?v=37"></script>
+<script src="percorsi.js?v=37"></script>
+<script src="app.js?v=37"></script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+/* Atlante della Terra Viva.
+   Ogni atlante ha il suo carattere, a tema (LINEE-GUIDA §6): --font-titoli per i titoli, --font-menu per bottoni e menu. I testi lunghi restano nel carattere di sistema.
+   Il carattere di questo atlante è Bitter: lettere con i piedi larghi e squadrati, solide come strati di roccia; ha le minuscole vere e tutte le lettere dei nomi del mondo (Tōhoku, Kahramanmaraş).
+   Il colore proprio è il viola dell'ametista (--tema), sopra la base comune notte e oro: è il colore dei terremoti sulla mappa e dei comandi del viaggio nel tempo. */
+@font-face { font-family: 'Bitter'; src: url('lib/caratteri/Bitter.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+:root { --font-titoli: 'Bitter', Georgia, 'Times New Roman', serif; --font-menu: 'Bitter', Georgia, 'Times New Roman', serif; --tema: #b48cf2; --fondo: #1d1a14; --carta: #2a251c; --oro: #e8c873; --testo: #f5eedd; --tenue: #b9ad92; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--testo); font: 1rem/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#mappa { position: fixed; inset: 0; }
+#pannello { position: fixed; z-index: 2; top: 12px; left: 12px; bottom: 12px; width: min(calc(330px * var(--aa, 1)), 46vw); display: flex; flex-direction: column; gap: 8px;
+  padding: 14px; background: rgba(42, 37, 28, .94); border: 1px solid rgba(232, 200, 115, .35); border-radius: 12px; }
+h1, h2 { font-family: var(--font-titoli); color: var(--oro); margin: 0 0 4px; }
+h1 { font-size: 1.35rem; }
+.sotto, .nota, .conto { color: var(--tenue); font-size: .88rem; margin: 0; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+input, select, button { font: inherit; color: var(--testo); background: var(--fondo); border: 1px solid rgba(232, 200, 115, .4); border-radius: 8px; padding: 6px 10px; }
+button { cursor: pointer; }
+button, select, summary { font-family: var(--font-menu); }
+button.attivo { border-color: var(--oro); color: var(--oro); }
+/* solo dove c'è un vero puntatore: sui telefoni il :hover resta sul bottone toccato e sembra un suggerimento (Personaggi, iPhone) */
+@media (hover: hover) { button:hover { border-color: var(--oro); color: var(--oro); } }
+.cerca input { width: 100%; }
+.elenco { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+.elenco button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); border-radius: 0; background: none; }
+.fonti a, #scheda a { color: var(--oro); }
+.sfondi { position: fixed; z-index: 4; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+#scheda { position: fixed; z-index: 3; top: 12px; right: 12px; bottom: 12px; width: min(calc(380px * var(--aa, 1)), 46vw); overflow: auto; padding: 18px;
+  background: rgba(42, 37, 28, .97); border: 1px solid rgba(232, 200, 115, .35); border-radius: 12px; }
+#chiudi-scheda { float: right; }
+.errore { position: fixed; z-index: 2; bottom: 12px; left: 360px; background: #5a1d1d; padding: 8px 12px; border-radius: 8px; }
+/* telefono, tablet in verticale e telefono in orizzontale: stessa regola anche in app.js se serve */
+@media (max-width: 900px), (max-height: 500px) {
+  #pannello { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 45vh; border-radius: 12px 12px 0 0; }
+  #scheda { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60vh; border-radius: 12px 12px 0 0; }
+  .errore { left: 12px; }
+  .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: var(--sotto, 0px) !important; }   /* mai dietro il pannello */
+}
+/* ---------- ricerca con bandierina (ricerca.js) ---------- */
+.cerca { position: relative; }
+.tendina { position: absolute; z-index: 6; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto;
+  background: var(--carta); border: 1px solid rgba(232, 200, 115, .45); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.tendina li[role=option] { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; border-top: 1px solid rgba(255, 255, 255, .06); }
+.tendina li[aria-selected=true], .tendina li[role=option]:hover { background: rgba(232, 200, 115, .16); box-shadow: inset 3px 0 0 var(--oro); }
+.tendina .capo { padding: 5px 10px; font-size: 0.8rem; color: var(--tenue); background: rgba(0, 0, 0, .2); }
+.tendina .chi { min-width: 0; line-height: 1.3; }
+.tendina .chi em { color: var(--tenue); font-size: 0.8667rem; }
+.tendina .chi small { display: block; color: var(--tenue); font-size: 0.8rem; }
+.tendina .altrove { color: var(--oro); font-size: 0.8667rem; }
+.tendina mark { background: none; color: var(--oro); font-weight: 700; }
+.bandiera { flex: none; width: 22px; text-align: center; font-size: 1.2rem; line-height: 1; }
+.bandiera.sigla { font-size: 0.6667rem; font-weight: 700; border: 1px solid var(--tenue); border-radius: 3px; padding: 2px 0; }
+.puntina { width: 18px; height: 18px; border-radius: 50%; background: var(--oro); border: 3px solid #fff8e6; box-shadow: 0 0 0 6px rgba(232, 200, 115, .35); }
+@media (max-width: 900px), (max-height: 500px) {
+  .cerca input { font-size: 1.0667rem; min-height: 44px; }   /* 16 px: con meno l'iPhone ingrandisce la pagina */
+  /* il pannello scorre tutto (col testo grande i bottoni in fondo sparivano): la tendina sta nel flusso e il pannello cresce mentre si scrive */
+  .tendina { position: static; margin: 4px 0 0; max-height: none; }
+  #pannello:has(#cerca:focus) { max-height: 88vh; }
+  .elenco { flex: none; overflow: visible; }
+}
+/* ---------- «Portami lì» (portami.js) ---------- */
+.portami { margin: 12px 0; }
+.portami-va { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 22px; text-decoration: none;
+  background: var(--oro); color: var(--fondo) !important; font-weight: 700; min-height: 44px; }
+.portami-va:hover { filter: brightness(1.08); }
+.portami-mezzi { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 22px; text-decoration: none; min-height: 44px;
+  border: 1px solid var(--oro); color: var(--oro) !important; margin-left: 4px; }
+.portami-altre { margin-top: 6px; }
+.portami-nota { color: #f0c27a; }
+/* ---------- collegamenti e «Correggi alla fonte» (collegamenti.js) ---------- */
+.collegamenti a, .correggi a { white-space: nowrap; }
+.correggi { margin: 10px 0; padding: 8px 10px; border-left: 3px solid var(--oro); background: rgba(232, 200, 115, .06); border-radius: 0 8px 8px 0; }
+.correggi p { margin: 2px 0; }
+/* ---------- «Affidabilità visibile» (affidabilita.js): il livello si dice anche a parole, non solo col colore ---------- */
+.affidabilita { margin: -4px 0 10px; font-size: .85rem; color: var(--tenue); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.affidabilita-segno { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--tenue); }
+.affidabilita-alta .affidabilita-segno { background: #8fd17a; } .affidabilita-media .affidabilita-segno { background: #e8c873; } .affidabilita-bassa .affidabilita-segno { background: #e88a6a; }
+/* ---------- «Vicino a me» (vicino.js) ---------- */
+.vicino-a-me { min-height: 40px; }
+.vicino-a-me[aria-busy=true] { opacity: .7; cursor: progress; }
+.distanza { float: right; color: var(--tenue); font-size: .85em; }
+.sei-qui { width: 16px; height: 16px; border-radius: 50%; background: #2f8cff; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(47, 140, 255, .6); animation: sei-qui 2s infinite; }
+@keyframes sei-qui { 70% { box-shadow: 0 0 0 14px rgba(47, 140, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(47, 140, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .sei-qui { animation: none; box-shadow: 0 0 0 6px rgba(47, 140, 255, .35); } }
+/* ---------- giochi e carte (giochi.js) ---------- */
+.bottoni { display: flex; flex-wrap: wrap; gap: 6px; } .bottoni button { flex: 1 1 30%; min-height: 40px; }
+.giochi { position: fixed; z-index: 8; top: 12px; right: 12px; bottom: 12px; width: min(calc(400px * var(--aa, 1)), 46vw); overflow: auto; padding: 18px;
+  background: rgba(42, 37, 28, .98); border: 1px solid rgba(232, 200, 115, .5); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.giochi.in-caccia { top: auto; bottom: 12px; max-height: 30vh; }
+.giochi-chiudi { float: right; }
+.giochi-suoni { float: right; margin-right: 6px; min-width: 34px; }
+.giochi-suoni[aria-pressed=false] { opacity: .45; text-decoration: line-through; }
+.giochi-scelta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.giochi-scelta b { width: 100%; font-size: .85rem; color: var(--tenue); font-weight: 400; }
+.giochi-scelta button[aria-pressed=true] { background: var(--oro); color: var(--fondo); }
+.giochi-giorno { display: block; width: 100%; text-align: left; margin: 10px 0; padding: 10px 12px; border-color: var(--oro); }
+.giochi-elenco, .giochi-scelte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: 8px; margin: 10px 0; }   /* due colonne; una sola quando il testo è molto grande (Metodo, 30/12/2026) */
+.giochi button { overflow-wrap: anywhere; }
+.giochi-elenco button, .giochi-scelte button { min-height: 52px; text-align: left; }
+.giochi-scelte { grid-template-columns: 1fr; } .giochi-scelte button { font-size: 1.05rem; }
+.giochi-conto { color: var(--tenue); font-size: .85rem; margin: 0; }
+.giochi-esito { font-size: 1.3rem; font-weight: 700; } .giochi-esito.si { color: #9be28a; } .giochi-esito.no { color: #f0a08a; }
+.indizi li { margin: 4px 0; }
+.album { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.carta { width: calc(112px * var(--aa, 1)); min-height: calc(120px * var(--aa, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+  border-radius: 10px; border: 2px solid #8a7a5a; background: linear-gradient(160deg, #3a3326, #211d16); padding: 8px; }
+.carta.piccola { width: 86px; min-height: 92px; font-size: .8rem; }
+.carta-rarita { font-size: .7rem; color: var(--tenue); }
+.carta-bandiera { font-size: 1.5rem; line-height: 1; }
+.carta.r1 { border-color: #7fb2ff; } .carta.r2 { border-color: #c98bff; box-shadow: 0 0 10px rgba(201, 139, 255, .35); }
+.carta.r3 { border-color: var(--oro); box-shadow: 0 0 14px rgba(232, 200, 115, .55); background: linear-gradient(160deg, #5a4a22, #241e12); }
+.testo { border: 0; background: none; text-decoration: underline; color: var(--oro); padding: 0; }
+@media (max-width: 900px), (max-height: 500px) {
+  .giochi { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 85vh; border-radius: 12px 12px 0 0; }
+  .giochi.in-caccia { max-height: 28vh; }
+}
+.giochi-spiega { background: rgba(232, 200, 115, .08); border-left: 3px solid var(--oro); padding: 8px 10px; border-radius: 6px; }
+.carta-disegno svg { width: 48px; height: 48px; }
+.giochi-suono { margin: 8px 0; } .giochi-ascolta { min-height: 52px; width: 100%; font-size: 1.1rem; }
+.giochi-ascolta[aria-pressed=true] { background: var(--oro); color: var(--fondo); }
+.giochi-credito a { color: var(--tenue); }
+.giochi-fila button[disabled] { opacity: .55; } .giochi-numero { display: inline-block; min-width: 1.6em; border-radius: 50%; background: var(--oro); color: var(--fondo); font-weight: 700; text-align: center; }
+.giochi-fila-giusta { margin: 8px 0; padding-left: 1.6em; } .giochi-fila-giusta li { margin: 3px 0; }
+/* «Novità del mese» (novita.js, pezzo comune) */
+.apri-novita { position: relative; }
+.apri-novita.con-novita::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 6px var(--oro); }
+.novita { position: fixed; z-index: 8; top: 12px; right: 12px; bottom: 12px; width: min(calc(380px * var(--aa, 1)), 46vw); overflow: auto; padding: 18px; background: var(--fondo); color: var(--testo, #f3ead8); border: 1px solid var(--oro); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.novita .chiudi { float: right; }
+.novita h3 { margin: 16px 0 4px; }
+.novita h3::first-letter { text-transform: uppercase; }   /* solo la prima lettera: «capitalize» dava «Desembre Del 2026» */
+.novita-voci { list-style: none; padding: 0; margin: 4px 0 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.novita-numeri { color: var(--tenue); margin: 2px 0 8px; }
+.novita-note li + li { margin-top: 8px; }
+/* i bottoni della finestra hanno colori propri: non dipendono dallo stile dei bottoni dell'atlante (Immersioni: bianco su bianco) */
+.novita button { font: inherit; font-family: var(--font-menu); color: var(--testo); background: var(--carta); border: 1px solid rgba(232, 200, 115, .5); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.novita button.testo { background: none; border: 0; padding: 2px 0; color: var(--oro); text-decoration: underline; text-align: left; }
+.novita button:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+@media (max-width: 700px) { .novita { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 85vh; border-radius: 12px 12px 0 0; } }
+/* classi proprie dei pezzi comuni (non «nota» dell'atlante, che può avere margini suoi: Personaggi) e bottoni che un tocco lento
+   non trasforma in selezione del testo (Android, Personaggi) */
+.giochi-nota, .novita-piede { color: var(--tenue); font-size: .88rem; margin: 8px 0 0; }
+.novita-piede { margin-top: 14px; }
+.giochi button, .novita button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* ---------- «Il mio viaggio» (viaggio.js, pezzo comune) ---------- */
+.apri-viaggio[data-n]::after { content: ' ' attr(data-n); color: var(--viaggio, var(--oro)); font-weight: 700; }
+.viaggio-posto { margin: 10px 0; }
+.viaggio-metti { border-color: var(--viaggio, var(--oro)); }
+.viaggio-metti[aria-pressed=true] { background: var(--viaggio, var(--oro)); color: var(--fondo); font-weight: 700; }
+.viaggio { position: fixed; z-index: 8; top: 12px; right: 12px; bottom: 12px; width: min(calc(400px * var(--aa, 1)), 46vw); max-width: calc(100vw - 24px); box-sizing: border-box; overflow: auto;
+  padding: 18px; background: #1d1a14; color: #f5eedd; border: 1px solid var(--viaggio, #e8c873); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+/* colori propri, come giochi e novità: su un atlante a scheda chiara il pannello resta leggibile (Personaggi) */
+.viaggio button, .viaggio input, .viaggio select { background: #2a251c; color: #f5eedd; border: 1px solid rgba(232, 200, 115, .4); border-radius: 8px; }
+.viaggio h2 { color: #f5eedd; } .viaggio a { color: var(--viaggio, #e8c873); }
+.viaggio .vg-nome .testo { color: #f5eedd; } .viaggio small, .viaggio .vg-somma, .viaggio .nota { color: #b9ad92; }
+.viaggio .chiudi { float: right; }
+.viaggio h3 { margin: 18px 0 6px; color: var(--viaggio, #e8c873); font-size: 1rem; }
+.vg-tappe { list-style: none; padding: 0; margin: 10px 0; }
+.vg-tappe li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(232, 200, 115, .15); }
+.vg-n { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8667rem; background: var(--viaggio, var(--oro)); color: var(--fondo); }
+.vg-nome { flex: 1; min-width: 0; }
+.vg-nome .testo { background: none; border: 0; padding: 0; color: var(--testo); text-align: left; text-decoration: underline; text-decoration-color: rgba(232, 200, 115, .4); }
+.vg-nome small { color: var(--tenue); }
+.vg-coord { display: none; }
+.vg-muovi { display: flex; gap: 4px; }
+.vg-muovi button { min-width: 36px; min-height: 36px; padding: 0; }
+.vg-muovi button:disabled { opacity: .35; }
+.vg-somma { color: var(--tenue); }
+.vg-comandi, .vg-link, .vg-calendario { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vg-link a { display: inline-block; padding: 6px 10px; border: 1px solid var(--viaggio, var(--oro)); border-radius: 8px; color: var(--viaggio, var(--oro)); text-decoration: none; }
+.vg-scelta { display: block; margin: 4px 0 8px; }
+.vg-calendario input[type=number] { width: 4.5em; }
+.vg-stato:empty { display: none; }
+@media (max-width: 600px) { .viaggio { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 80vh; } }
+@media print {
+  html.vg-stampa, html.vg-stampa body { height: auto !important; overflow: visible !important; background: #fff !important; color: #000 !important; }
+  html.vg-stampa body > :not(.viaggio) { display: none !important; }
+  html.vg-stampa .viaggio { position: static; display: block !important; width: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; box-shadow: none; background: #fff; color: #000; }
+  html.vg-stampa .vg-no-stampa { display: none !important; }
+  html.vg-stampa .viaggio h2 { color: #000; }
+  html.vg-stampa .vg-tappe li { border-bottom: 1px solid #ccc; break-inside: avoid; }
+  html.vg-stampa .vg-n { background: #fff; color: #000; border: 1px solid #000; }
+  html.vg-stampa .vg-nome .testo { color: #000; text-decoration: none; font: inherit; font-weight: 700; }
+  html.vg-stampa .vg-nome small, html.vg-stampa .vg-somma { color: #333; }
+  html.vg-stampa .vg-coord { display: inline; }
+}
+/* ---------- «Nei dintorni, dagli altri atlanti» (ponte.js): il colore di ogni atlante arriva da style="--ponte-colore:#…" ---------- */
+.ponte-blocco { margin: 16px 0; padding-top: 10px; border-top: 1px solid rgba(232, 200, 115, .25); }
+.ponte-blocco h3 { color: var(--oro); font-size: 1rem; margin: 0 0 8px; }
+.ponte-gruppo { --ponte-colore: var(--oro); margin: 8px 0; padding: 6px 10px; background: var(--carta); border-left: 3px solid var(--ponte-colore); border-radius: 6px; }
+.ponte-atlante { margin: 0 0 4px; font-size: 0.8667rem; color: var(--ponte-colore); letter-spacing: .03em; }
+.ponte-voci { list-style: none; margin: 0; padding: 0; }
+.ponte-voci li { padding: 3px 0; }
+#scheda .ponte-voci a { color: var(--testo); text-decoration-color: var(--ponte-colore); }
+.ponte-km { color: var(--tenue); font-size: 0.8rem; white-space: nowrap; }
+.ponte-assaggio { opacity: .85; }
+.ponte-disponibile { margin: 4px 0 0; color: var(--ponte-colore); font-size: 0.8667rem; font-weight: 700; }
+.ponte-offerta { margin: 8px 0 0; color: var(--oro); font-size: 0.8667rem; text-align: center; }
+/* «Tutto su questo posto» (posto.js) — colore dell'atlante da --oro */
+.posto { margin: 12px 0; border: 1px solid rgba(232, 200, 115, .35); border-color: color-mix(in srgb, var(--oro) 35%, transparent); border-radius: 10px; background: rgba(0, 0, 0, .18); }
+.posto > summary { cursor: pointer; padding: 10px 12px; font-family: var(--font-menu); color: var(--oro); list-style: none; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; }
+.posto > summary::-webkit-details-marker { display: none; }
+.posto > summary::before { content: '▸'; transition: transform .2s; }
+.posto[open] > summary::before { transform: rotate(90deg); }
+.posto > summary:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+.posto-corpo { padding: 0 12px 10px; }
+.posto-parte { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.posto-titolo { margin: 0 0 4px; font-size: 0.9333rem; font-weight: 600; color: var(--oro); font-family: inherit; }
+.posto-testo { margin: 0 0 4px; font-size: 0.9333rem; line-height: 1.45; }
+.posto-link, .posto-sedia, .posto-fonte { margin: 2px 0; font-size: 0.9333rem; }
+.posto-fonte, .posto-attesa, .posto-vuoto { color: var(--tenue); font-size: 0.8rem; }
+.posto a { color: var(--oro); }
+.posto-giorni { display: flex; gap: 6px; margin: 4px 0; padding: 0; list-style: none; overflow-x: auto; }
+.posto-giorno { flex: 1 0 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 8px; background: rgba(255, 255, 255, .05); font-size: 0.8667rem; }
+.posto-quando { color: var(--tenue); text-transform: capitalize; }
+.posto-cielo { font-size: 1.3333rem; line-height: 1; }
+.posto-gradi small { color: var(--tenue); }
+.posto-pioggia { font-size: 0.7333rem; color: var(--tenue); }
+.posto-specie { margin: 2px 0; padding-left: 18px; font-size: 0.9333rem; }
+.posto-specie i { color: var(--tenue); font-size: 0.8rem; }
+/* «I miei ricordi» (ricordi.js) e «Prima di andare» (avvertenze.js) */
+.ricordi { margin: 12px 0; padding-top: 8px; border-top: 1px solid rgba(232, 200, 115, .25); }
+.ricordi h3 { color: var(--oro); font-size: 1rem; margin: 0 0 4px; }
+.ricordi p { margin: 4px 0; }
+.ricordi-bottoni { display: flex; flex-wrap: wrap; gap: 8px; }
+.ricordi-bottoni button { font: inherit; font-family: var(--font-menu); min-height: 44px; }
+.avvertenze, .avvertenze-zona { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--oro); border-radius: 6px; background: rgba(0, 0, 0, .18); font-size: 0.9333rem; line-height: 1.45; }
+.avvertenze strong { color: var(--oro); }
+.avvertenze p { margin: 4px 0 0; }
+/* grandezza del testo (testo.js, «Aa»): 15 px di base; la percentuale rispetta la scelta fatta nel browser */
+html { font-size: calc(93.75% * var(--aa, 1)); }
+/* «Spaziatura ampia» (testo.js): le misure della WCAG 1.4.12. Non tocca bottoni e scritte della mappa, che non hanno posto da dare;
+   qui nemmeno la barra del tempo e quella degli anni, che stanno sopra la mappa in uno spazio contato, né le scritte dentro i disegni */
+html[data-spazio="ampio"] :is(#scheda, .giochi, .novita, .percorsi, .adesso, .viaggio, #pannello) :is(p, li, dd, dt, td, h3) { letter-spacing: .12em; word-spacing: .16em; line-height: 1.8; }
+html[data-spazio="ampio"] :is(#scheda, .giochi, .novita, .percorsi, .adesso, .viaggio) p { margin-bottom: 1.4em; }
+#spazi { min-height: 44px; } #spazi[aria-pressed="true"] { background: var(--oro); color: var(--fondo); }
+/* «Cita questa scheda», «si può riusare» e il foglio per la scuola (per_scuola.js) */
+.cita { min-height: 44px; } .cita-testo { display: block; margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--oro); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.cita-testo[hidden] { display: none; }
+.riuso { font-size: .8667rem; color: var(--tenue); } .riuso-libero, .riuso-file { color: #a9d99a; }
+.foglio-lista li { margin: 6px 0; } .foglio-stampa { min-height: 44px; }
+@media print {
+  html.stampa-scheda, html.stampa-scheda body { height: auto !important; overflow: visible !important; background: #fff !important; color: #000 !important; }
+  html.stampa-scheda body > :not(#app), html.stampa-scheda #app > :not(#scheda) { display: none !important; }   /* anche giochi, viaggio… che stanno attaccati a body; e qui stanze, barra del tempo, barra degli anni, Satellite / Carta */
+  html.stampa-scheda #scheda { position: static; width: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; box-shadow: none; background: #fff; color: #000; }
+  html.stampa-scheda #scheda :is(h2, h3, p, li) { color: #000; } html.stampa-scheda #scheda button { display: none !important; }
+}
+/* ---------- facile da usare per tutti (punto 47) ---------- */
+#pannello { overflow: hidden auto; } #pannello > * { flex-shrink: 0; } @media (min-width: 901px) and (min-height: 501px) { #pannello > .elenco { min-height: 160px; flex-shrink: 1; } }
+/* sul telefono scorre tutto il pannello e l'elenco sta in fondo: se si restringe, le sue righe finiscono sopra «Fonti e licenze» (27/12/2026) */
+@media (max-width: 900px), (max-height: 500px) { #pannello > .conto { order: 1; } #pannello > .elenco { order: 2; } }
+.altro > summary { cursor: pointer; padding: 8px 0; min-height: 24px; } @media (pointer: coarse) { .altro > summary { padding: 12px 0; } }
+@media (min-width: 901px) and (min-height: 501px) { .maplibregl-ctrl-bottom-right { right: var(--destra, 0px) !important; max-width: calc(100vw - var(--destra, 0px) - var(--sinistra, 0px)); } }   /* i crediti della mappa sono dovuti: mai dietro la scheda o il pannello */
+.maplibregl-map { font-size: .8rem; line-height: 1.5; }
+.testata-comandi { display: flex; gap: 8px; align-items: center; }
+.aa-bottone { min-width: 44px; min-height: 44px; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.maplibregl-ctrl-attrib a { text-decoration: underline; }   /* un collegamento non si riconosce solo dal colore */
+@media (pointer: coarse) {   /* con le dita: 44 × 44 */
+  button, select, summary, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+  input[type=checkbox], input[type=radio] { width: 24px; height: 24px; } label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }   /* erano 17 × 17 (Giochi del Mondo) */
+  button, select { min-width: 44px; } .bottoni button, .vicino-a-me { min-height: 44px; }
+  .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .maplibregl-ctrl-attrib-button { width: 44px !important; height: 44px !important; min-height: 44px; background-size: 24px; background-position: center; background-repeat: no-repeat; }
+  .maplibregl-ctrl-attrib.maplibregl-compact { min-height: 44px; }
+  /* crediti chiusi: un tondino bianco intero sotto la «i»; aperti: le scritte non finiscono sotto il bottone (Fauna e Personaggi, 28/12/2026) */
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { width: 44px; height: 44px; padding: 0; border-radius: 22px; }
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-button { top: 0; right: 0; background-color: transparent; }
+  .maplibregl-ctrl-attrib.maplibregl-compact-show { padding-right: 48px; }
+  .collegamenti a, .portami-altre a, .fonti a, .crediti a { display: inline-block; padding: 13px 4px; min-width: 44px; text-align: center; }
+}
+/* ---------- «Qui e adesso» (adesso.js) e «Percorsi guidati» (percorsi.js): colori propri, leggibili anche negli atlanti chiari ---------- */
+.adesso, .percorsi { position: fixed; z-index: 8; top: 12px; right: 12px; bottom: 12px; width: min(calc(400px * var(--aa, 1)), 46vw); max-width: calc(100vw - 24px); box-sizing: border-box; overflow: auto; padding: 18px;
+  background: #1d1a14; color: #f5eedd; border: 1px solid var(--pannello-bordo, #e8c873); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+.adesso[hidden], .percorsi[hidden] { display: none; }
+.adesso h2, .percorsi h2 { color: #f5eedd; margin: 0 0 6px; }
+.adesso button, .percorsi button, .adesso select { font: inherit; font-family: var(--font-menu); background: #2a251c; color: #f5eedd; border: 1px solid rgba(232, 200, 115, .6); border-radius: 8px; padding: 8px 12px; min-height: 44px; }
+.adesso .chiudi, .percorsi .chiudi { float: right; min-width: 44px; }
+.adesso button[aria-pressed=true], .percorsi .avanti { background: #e8c873; color: #1d1a14; font-weight: 700; }
+.adesso-nota, .percorsi-nota { color: #c9bea4; font-size: .93rem; margin: 6px 0; } .percorsi a, .adesso a { color: #e8c873; } .adesso-fonte { display: inline-block; padding: 12px 4px; font-size: .9rem; }
+.adesso-comandi, .percorsi-comandi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adesso-voci, .percorsi-elenco { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.adesso-voci button, .percorsi-elenco button { width: 100%; text-align: left; } .adesso-voci small, .percorsi-elenco small { display: block; color: #c9bea4; font-size: .9rem; }
+.percorsi.in-viaggio { top: auto; }
+@media (max-width: 900px), (max-height: 500px) {
+  .adesso, .percorsi { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 80vh; border-radius: 12px 12px 0 0; }
+  .percorsi.in-viaggio { max-height: 55vh; }
+}
+/* ---------- il mappamondo dritto (globo.js): il posto lo sceglie il programma, dove la mappa è libera ---------- */
+.globo-raddrizza { position: absolute; z-index: 3; min-height: 44px; padding: 0 16px; border-radius: 22px; font-family: var(--font-menu, inherit); font-size: .95rem; line-height: 1.2; white-space: nowrap;
+  background: #1d1a14; color: #f5eedd; border: 1px solid var(--pannello-bordo, #e8c873); box-shadow: 0 4px 16px rgba(0, 0, 0, .45); cursor: pointer; }
+.globo-raddrizza[hidden] { display: none; }
+/* ---------- filtri, foto, disaccordi ---------- */
+.filtri { display: flex; gap: 6px; margin: 0; } .filtri label { flex: 1 1 0; min-width: 0; } .filtri select { width: 100%; min-height: 40px; }
+.foto { margin: 10px 0; } .foto img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 8px; display: block; } .foto figcaption { color: var(--tenue); font-size: .8rem; margin-top: 4px; }
+.disaccordi { margin: 10px 0; padding: 8px 10px; border-left: 3px solid #f0c27a; background: rgba(240, 194, 122, .08); border-radius: 0 8px 8px 0; } .disaccordi h3 { font-size: .95rem; margin: 0 0 4px; } .disaccordi ul { margin: 0; padding-left: 1.2em; }
+/* ---------- «I miei luoghi» (miei.js) e «Segnala un errore» (segnala.js) ---------- */
+.miei { display: flex; flex-wrap: wrap; gap: 6px; } .miei[hidden] { display: none; } .miei h3 { width: 100%; font-size: .95rem; margin: 0; color: var(--oro); }
+.miei-segni { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; } .miei-scheda textarea { width: 100%; margin-top: 6px; font: inherit; color: var(--testo); background: var(--fondo); border: 1px solid rgba(232, 200, 115, .4); border-radius: 8px; padding: 8px; }
+.miei button, .miei-segni button { min-height: 40px; } .miei button[aria-pressed=true], .miei-segni button[aria-pressed=true] { background: var(--oro); color: var(--fondo); }
+@media (pointer: coarse) { .filtri select, .miei button, .miei-segni button { min-height: 44px; } }
+.segnala { margin: 14px 0 0; } .segnala a { display: inline-block; padding: 12px 0; }
+
+/* ---------- Le due stanze e la «Terra antica» (proprie di questo atlante) ---------- */
+body[data-stanza="antica"] .solo-oggi, body[data-stanza="oggi"] .solo-antica { display: none !important; }
+.stanze { position: fixed; z-index: 4; top: 12px; left: 50%; transform: translateX(-50%); display: flex; padding: 3px; gap: 3px; background: rgba(29, 26, 20, .88); border: 1px solid rgba(232, 200, 115, .4); border-radius: 999px; }
+.stanze button { border: 0; border-radius: 999px; padding: 7px 16px; background: none; white-space: nowrap; }
+.stanze button.attivo { background: var(--tema); color: #1d1a14; font-weight: 700; }
+body[data-stanza="oggi"] .sfondi { top: 62px; }
+#antica-domanda { font-size: 1.15rem; margin: 2px 0 -2px; }
+#antica h3, .antica-epoca h3 { font-family: var(--font-titoli); color: var(--oro); font-size: 1.02rem; margin: 6px 0 2px; }
+.antica-risposta p, .antica-epoca p { margin: 4px 0; }
+.antica-quando { color: var(--tenue); font-size: .9rem; }
+.antica-qui { margin: 0; }
+.antica-epoca { border-top: 1px solid rgba(232, 200, 115, .25); padding-top: 4px; }
+.antica-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; font-size: .85rem; color: var(--tenue); }
+.antica-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.antica-legenda i { width: .9rem; height: .9rem; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .5); display: inline-block; }
+.antica-legenda i.a-colori { width: 2.2rem; background: linear-gradient(90deg, #e6b85c 0 25%, #8ccf8f 25% 50%, #ef8f6f 50% 75%, #c9a6ee 75%); }
+.antica-legenda i.a-velo { background: #6e8aa4; }
+.antica-legenda small { flex-basis: 100%; font-size: .8rem; }
+.antica-come { margin: 0; } .antica-come a { color: var(--oro); }
+.errore-antica { background: #5a1d1d; padding: 8px 10px; border-radius: 8px; }
+/* la barra del tempo */
+#tempo { position: fixed; z-index: 2; left: 366px; right: calc(var(--destra, 0px) + 70px); bottom: 12px; max-width: 760px; margin: 0 auto; padding: 8px 14px 6px;
+  background: rgba(29, 26, 20, .9); border: 1px solid rgba(232, 200, 115, .4); border-radius: 12px; }
+#tempo[hidden] { display: none; }
+.tempo-titolo { margin: 0 0 2px; text-align: center; } .tempo-titolo strong { font-family: var(--font-titoli); color: var(--oro); font-size: 1.15rem; } .tempo-titolo span { color: var(--tenue); font-size: .9rem; margin-left: 6px; }
+.tempo-riga { display: flex; align-items: center; gap: 10px; }
+#tempo-gioca { flex: none; width: 44px; height: 44px; border-radius: 50%; padding: 0; font-size: 1.05rem; line-height: 1; background: var(--tema); color: #1d1a14; border-color: var(--tema); }
+#tempo-cursore { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--tema); }
+.tempo-tacche { display: flex; justify-content: space-between; margin: -6px 0 0 54px; }
+.tempo-tacche button { flex: 1 1 0; min-width: 0 !important; padding: 2px 0; border: 0; background: none; color: var(--tenue); font-size: .74rem; text-align: center; }
+.tempo-tacche button:first-child { text-align: left; } .tempo-tacche button:last-child { text-align: right; }
+.tempo-tacche button.attivo { color: var(--tema); font-weight: 700; }
+body[data-stanza="antica"] .maplibregl-ctrl-bottom-right, body[data-stanza="antica"] .maplibregl-ctrl-bottom-left { bottom: 0 !important; }
+/* i segni sul globo antico */
+.antica-posto { width: 18px; height: 18px; border-radius: 50%; background: #ff5a3c; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(255, 90, 60, .6); animation: antica-battito 1.8s infinite; }
+@keyframes antica-battito { 70% { box-shadow: 0 0 0 14px rgba(255, 90, 60, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .antica-posto { animation: none; box-shadow: 0 0 0 6px rgba(255, 90, 60, .35); } }
+.antica-altro { width: 20px; height: 20px; border-radius: 50%; border: 2px dashed #fff; background: rgba(255, 255, 255, .12); }
+.antica-nome { font: 600 .74rem/1 var(--font-menu); color: #2a2110; background: rgba(255, 250, 235, .9); padding: 3px 7px 3px 5px; border-radius: 999px; pointer-events: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+/* il pallino dice di che colore è quel continente sul globo (continenti.js) */
+.antica-nome::before { content: ''; display: inline-block; width: .62em; height: .62em; margin-right: .38em; border-radius: 50%; background: var(--colore, transparent); border: 1px solid rgba(29, 26, 20, .55); vertical-align: -.02em; }
+body.antica-riserva .antica-nome::before { display: none; }
+@media (max-width: 900px), (max-height: 500px) {
+  #tempo { left: 6px; right: 6px; bottom: calc(var(--sotto, 0px) + 6px); max-width: none; padding: 5px 10px 4px; }
+  .tempo-titolo strong { font-size: 1rem; }
+  body[data-stanza="antica"] .maplibregl-ctrl-bottom-right, body[data-stanza="antica"] .maplibregl-ctrl-bottom-left { bottom: calc(var(--sotto, 0px) + var(--barra, 0px)) !important; }
+  body[data-stanza="antica"] #pannello { max-height: 37vh; }   /* nella stanza antica il protagonista è il globo: gli si lascia più posto */
+  /* mentre si scrive nella ricerca il pannello sale quasi fino in cima: la barra del tempo, che gli sta sopra, finirebbe sopra il selettore delle stanze */
+  body:has(#cerca:focus) #tempo { visibility: hidden; }
+  body[data-stanza="antica"] #pannello .sotto { display: none; }   /* sul telefono la domanda dice già tutto: più posto alla risposta */
+  .antica-nome { font-size: .68rem; }
+}
+@media print { #tempo, .stanze { display: none; } }
+
+/* ---------- Terra di oggi: terremoti, vulcani, confini delle placche ---------- */
+.tipi { display: flex; flex-wrap: wrap; gap: 6px; } .tipi button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; opacity: .6; }
+.tipi button.attivo { opacity: 1; }
+@media (pointer: coarse) { .tipi button { min-height: 44px; } }   /* con le dita 44: la regola qui sopra (40) vinceva su quella generale dei bottoni */
+.segno { display: inline-block; flex: none; width: .8rem; height: .8rem; margin-right: 6px; vertical-align: -1px; }
+.tipi .segno { margin-right: 0; }
+.segno-t { border-radius: 50%; background: #b48cf2; border: 1.5px solid #1d1a14; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+.segno-v { width: 0; height: 0; border-left: .45rem solid transparent; border-right: .45rem solid transparent; border-bottom: .8rem solid #ff6a3d; }
+.segno-p { height: .28rem; border-radius: 2px; background: linear-gradient(90deg, #ffd166 0 33%, #ff5d8f 33% 66%, #5ee6c0 66%); width: 1.3rem; }
+.dettaglio { color: var(--tenue); font-size: .85rem; white-space: nowrap; }
+#scheda .fatto { margin: 4px 0; } #scheda h3 { font-family: var(--font-titoli); color: var(--oro); font-size: 1rem; margin: 12px 0 4px; }
+.eruzioni { margin: 4px 0; padding-left: 1.1rem; } .eruzioni li { margin: 2px 0; }
+.ufficiali { margin: 12px 0; padding: 8px 10px; border: 1px solid rgba(232, 200, 115, .35); border-radius: 10px; } .ufficiali h3 { margin-top: 0 !important; } .ufficiali ul { margin: 4px 0; padding-left: 1.1rem; }
+.non-allarme { font-style: italic; }
+#dov-era { border-color: var(--tema); color: var(--tema); font-weight: 600; }
+details.altre summary { cursor: pointer; color: var(--oro); padding: 6px 0; } .disaccordo { border-left: 3px solid #ffb454; padding-left: 8px; }
+/* la scheda non lascia intravedere ciò che ha dietro: sul telefono copre il pannello, e le scritte in trasparenza disturbano la lettura */
+#scheda { background: #2a251c; }
+/* lo stesso per la barra del tempo e per il bottone delle due stanze: i nomi dei continenti che ci passano sotto non devono trasparire */
+.stanze, #tempo { background: #1d1a14; }
+/* le tacche della barra del tempo si toccano col dito: alte almeno 28 px col mouse e 40 px sul telefono (erano 14 px: il collaudo di accessibilità le ha trovate) */
+.tempo-tacche button { min-height: 28px; padding: 4px 0 6px; }
+@media (pointer: coarse) { .tempo-tacche button { min-height: 40px; } }
+@media (max-width: 380px) { #tempo { padding-left: 8px; padding-right: 8px; } }
+/* ---------- «Ascolta la scheda» (voce.js) ---------- */
+.voce-riga { margin: 10px 0; }
+.voce-ascolta[aria-pressed=true] { background: var(--oro); color: #1d1a14; border-color: var(--oro); }
+/* Lo spazio libero della mappa sta fra il pannello (--sinistra) e la scheda (--destra): le due misure le tiene aggiornate app.js.
+   Qui c'è il valore di partenza, uguale alla larghezza del pannello: così alla prima apertura niente si sposta. */
+:root { --sinistra: calc(min(calc(330px * var(--aa, 1)), 46vw) + 24px); }
+@media (max-width: 900px), (max-height: 500px) { :root { --sinistra: 0px; } }
+/* Il bottone delle due stanze sta in mezzo a quello spazio, non in mezzo alla finestra: con il testo grande («Aa») o una finestra stretta
+   finiva sopra il titolo dell'atlante e sopra la scheda. Se non ci sta in una riga va su due. */
+.stanze { left: calc(var(--sinistra) + (100% - var(--sinistra) - var(--destra, 0px)) / 2); max-width: calc(100% - var(--sinistra) - var(--destra, 0px) - 16px); width: max-content; min-width: min-content; flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+/* Anche la barra del tempo comincia dove finisce il pannello (era ferma a 366 px: con il testo grande copriva la legenda). */
+@media (min-width: 901px) and (min-height: 501px) { #tempo { left: calc(var(--sinistra) + 12px); } }
+/* Il selettore Satellite / Carta segue il bottone delle stanze: stesso centro, e subito sotto anche quando il bottone va su due righe
+   (--stanze-alto la scrive app.js). */
+.sfondi { left: calc(var(--sinistra) + (100% - var(--sinistra) - var(--destra, 0px)) / 2); }
+body[data-stanza="oggi"] .sfondi { top: calc(18px + var(--stanze-alto, 44px)); }
+/* Se fra pannello e scheda non resta posto (testo molto grande su uno schermo stretto) i due comandi aspettano che la scheda si chiuda. */
+body.mappa-stretta .stanze, body.mappa-stretta .sfondi { visibility: hidden; pointer-events: none; }
+/* La finestra dei giochi sta a destra come la scheda, ed è più larga: finché è aperta i due comandi si centrano nello spazio che lascia lei
+   (la misura la scrive app.js in --destra-giochi; a computer, perché sul telefono i giochi salgono dal basso).
+   Lo stesso per lo zoom e per i crediti della mappa, che sono dovuti per licenza e non devono finire sotto la finestra.
+   Dal 30/12/2026 «giochi-aperti» vale per ogni finestra di destra (percorsi, viaggio, novità, «Qui e adesso»): il modello del Metodo lo fa con
+   una regola :has() solo per zoom e crediti; qui lo fa app.js, che misura la finestra vera e sposta anche i comandi sopra la mappa */
+body.giochi-aperti .stanze, body.giochi-aperti .sfondi, body.giochi-aperti .maplibregl-ctrl-bottom-right { --destra: var(--destra-giochi, 0px); }
+/* Nella Terra antica lo zoom sta in fondo a destra, accanto alla barra del tempo. Una finestra di destra lo sposta verso il centro, cioè proprio
+   dove c'è la barra, che gli stava sopra e lo nascondeva tutto (trovato il 30/12/2026 da collaudo_pannelli.mjs del Metodo, che guarda che cosa c'è
+   davvero sopra lo zoom; il collaudo di qui misurava solo la finestra). Finché la finestra è aperta lo zoom sale sopra la barra */
+@media (min-width: 901px) and (min-height: 501px) { body[data-stanza="antica"].giochi-aperti .maplibregl-ctrl-bottom-right { bottom: calc(var(--barra, 0px) + 6px) !important; } }
+
+/* che cosa vogliono dire i tre tratti dei confini delle placche (gli stessi colori della mappa; il terzo si riconosce anche dal tratteggio) */
+.leg-placche { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-size: .82rem; color: var(--tenue); }
+.leg-placche > span { display: inline-flex; align-items: center; gap: 5px; }
+.leg-placche .lp { display: inline-block; width: 1.5rem; height: 0; border-top: 3px solid #ffd166; border-radius: 2px; }
+.leg-placche .lp-s { border-top-color: #ff5d8f; } .leg-placche .lp-f { border-top: 3px dashed #5ee6c0; }
+/* «Qui vicino, in questo atlante» (scheda_terra.js): un elenco di luoghi da toccare */
+.vicini { list-style: none; margin: 2px 0 8px; padding: 0; } .vicini li { margin: 2px 0; } .vicini .quanto { color: var(--tenue); font-size: .88rem; }
+.vicini .vicino { background: none; border: 0; padding: 6px 0; color: var(--oro); text-align: left; text-decoration: underline; }
+
+/* ---------- i disegni delle schede (disegni_terra.js): tipi di vulcano e di confine, sezione in profondità, grafico della latitudine ---------- */
+.disegno { margin: 8px 0; } .disegno svg { display: block; width: 100%; max-width: 440px; height: auto; background: #1f1b14; border-radius: 8px; }
+.disegno figcaption { color: var(--tenue); font-size: .78rem; margin-top: 3px; }
+.sezione-qui:empty { display: none; }
+/* i nomi delle due placche sopra la sezione: fuori dal disegno, così crescono con il testo e vanno a capo */
+.sezione-lati { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0 .75rem; overflow-wrap: anywhere; box-sizing: border-box; max-width: 440px; padding: 6px 6% 0 15%; background: #1f1b14; border-radius: 8px 8px 0 0; color: var(--tenue); font-size: .78rem; line-height: 1.25; }
+.sezione-lati span:last-child { margin-left: auto; text-align: right; }
+.sezione-lati + svg { border-radius: 0 0 8px 8px; }
+#antica .disegno svg { max-width: none; }
+/* ---------- il cursore degli anni della Terra di oggi (anni.js): stessa forma e stesso posto della barra del tempo antico ---------- */
+#anni { position: fixed; z-index: 2; left: calc(var(--sinistra) + 12px); right: calc(var(--destra, 0px) + 12px); bottom: 12px; max-width: 760px; margin: 0 auto; padding: 8px 14px 6px;
+  background: #1d1a14; border: 1px solid rgba(232, 200, 115, .4); border-radius: 12px; }
+#anni[hidden] { display: none; }
+/* fra pannello e scheda non c'è posto (finestra stretta, testo grande): la barra aspetta che la scheda si chiuda, come il bottone delle stanze */
+body.anni-stretti #anni { visibility: hidden; }
+#anni-gioca { flex: none; width: 44px; height: 44px; border-radius: 50%; padding: 0; font-size: 1.05rem; line-height: 1; background: var(--tema); color: #1d1a14; border-color: var(--tema); }
+#anni-cursore { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--tema); }
+#anni-chiudi { float: right; min-width: 44px; min-height: 44px; margin: -6px -10px 0 6px; padding: 0; border: 0; background: none; font-size: 1.3rem; line-height: 1; }
+#anni .nota { font-size: .78rem; margin-top: 2px; }
+.anni-apri { margin: 0; } #apri-anni { width: 100%; border-color: var(--tema); color: var(--tema); font-weight: 600; } #apri-anni[aria-expanded=true] { background: var(--tema); color: #1d1a14; }
+body.giochi-aperti #anni { --destra: var(--destra-giochi, 0px); }
+/* i crediti della mappa sono dovuti, e i tasti + e − servono: con la barra degli anni aperta salgono sopra di lei, a ogni larghezza */
+body.anni-aperti .maplibregl-ctrl-bottom-right, body.anni-aperti .maplibregl-ctrl-bottom-left { bottom: calc(var(--barra, 0px) + 4px) !important; }
+@media (max-width: 900px), (max-height: 500px) {
+  #anni { left: 6px; right: 6px; bottom: calc(var(--sotto, 0px) + 6px); max-width: none; padding: 5px 10px 4px; }
+  body.anni-aperti .maplibregl-ctrl-bottom-right, body.anni-aperti .maplibregl-ctrl-bottom-left { bottom: calc(var(--sotto, 0px) + var(--barra, 0px)) !important; }
+  body:has(#cerca:focus) #anni { visibility: hidden; }
+  #anni .nota { font-size: .72rem; }
+}
+@media print { #anni { display: none; } }
+
+/* ---------- dal satellite e dalle webcam (dal_vivo.js) ---------- */
+.vista-satellite .tessere { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 8px; background: #14110c; }
+.vista-satellite .tessere img { position: absolute; width: 33.34%; height: 50.01%; max-width: none; border-radius: 0; object-fit: cover; }
+.dal-vivo { margin-top: 10px; }
+.dal-vivo .giorni { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.dal-vivo .giorni button { flex: 1; }
+.dal-vivo .foto img { width: 100%; height: auto; }
+.webcam { list-style: none; margin: 0 0 8px; padding: 0; }
+.webcam li { padding: 6px 0; border-top: 1px solid rgba(232, 200, 115, .15); }
+.webcam li:first-child { border-top: 0; }
+.webcam button { display: block; margin-top: 6px; }
+/* un bottone nascosto resta nascosto: la regola generale dei bottoni («display: inline-flex») batteva l'attributo hidden */
+.dal-vivo [hidden], .webcam [hidden] { display: none !important; }
